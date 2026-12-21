@@ -1,4 +1,3 @@
-
 name: PetroDepot DAST
 
 on: []
@@ -18,6 +17,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # ==========================================
+      # CHECKOUT AND BUILD
+      # ==========================================
+
       - name: Checkout source code
         uses: actions/checkout@v6
 
@@ -35,17 +38,23 @@ jobs:
           --configuration Release
           --no-restore
 
+      # ==========================================
+      # START APPLICATIONS AND RUN ZAP
+      # ==========================================
+
       - name: Start applications and run ZAP scans
         shell: bash
         env:
           JWT_KEY: ${{ secrets.CI_JWT_KEY }}
           OPERATOR1_PASSWORD: ${{ secrets.CI_OPERATOR1_PASSWORD }}
           OPERATOR2_PASSWORD: ${{ secrets.CI_OPERATOR2_PASSWORD }}
+
         run: |
           set -euo pipefail
 
           mkdir -p zap-reports
 
+          # Validate required CI secrets
           if [ -z "$JWT_KEY" ] ||
              [ -z "$OPERATOR1_PASSWORD" ] ||
              [ -z "$OPERATOR2_PASSWORD" ]; then
@@ -53,7 +62,10 @@ jobs:
             exit 1
           fi
 
-          # Start the API with CI-only configuration
+          # ======================================
+          # START API
+          # ======================================
+
           ASPNETCORE_ENVIRONMENT=Development \
           Jwt__Key="$JWT_KEY" \
           TrainingUsers__Operator1Password="$OPERATOR1_PASSWORD" \
@@ -68,7 +80,10 @@ jobs:
 
           API_PID=$!
 
-          # Start the MVC application
+          # ======================================
+          # START MVC
+          # ======================================
+
           ASPNETCORE_ENVIRONMENT=Development \
           dotnet run \
             --no-build \
@@ -80,21 +95,32 @@ jobs:
 
           WEB_PID=$!
 
-          # Ensure both applications are stopped when the job ends
+          # ======================================
+          # CLEANUP
+          # ======================================
+
           cleanup() {
+            echo "Stopping PetroDepot applications..."
+
             kill "$WEB_PID" "$API_PID" 2>/dev/null || true
+
             wait "$WEB_PID" "$API_PID" 2>/dev/null || true
           }
 
           trap cleanup EXIT
 
-          # Wait for the API Swagger document
+          # ======================================
+          # WAIT FOR API
+          # ======================================
+
           API_READY=false
 
           for i in $(seq 1 60); do
+
             if curl -fsS \
               http://127.0.0.1:5081/swagger/v1/swagger.json \
               -o /dev/null; then
+
               echo "API is ready."
               API_READY=true
               break
@@ -115,13 +141,18 @@ jobs:
             exit 1
           fi
 
-          # Wait for MVC
+          # ======================================
+          # WAIT FOR MVC
+          # ======================================
+
           WEB_READY=false
 
           for i in $(seq 1 60); do
+
             if curl -fsS \
               http://127.0.0.1:5080/ \
               -o /dev/null; then
+
               echo "MVC application is ready."
               WEB_READY=true
               break
@@ -142,32 +173,50 @@ jobs:
             exit 1
           fi
 
-          # Run MVC passive baseline scan
+          # ======================================
+          # ZAP MVC BASELINE SCAN
+          # ======================================
+
+          echo "Starting ZAP MVC baseline scan..."
+
           docker run --rm \
             --network host \
             -v "$PWD/zap-reports:/zap/wrk:rw" \
+            -v "$PWD/.github/zap:/zap/config:ro" \
             ghcr.io/zaproxy/zaproxy:stable \
             zap-baseline.py \
             -t http://127.0.0.1:5080 \
             -m 2 \
             -T 5 \
-            -I \
+            -i \
+            -c /zap/config/zap-baseline.conf \
             -r petro-web-baseline.html \
             -J petro-web-baseline.json
 
-          # Run API OpenAPI scan in safe mode
+          # ======================================
+          # ZAP API OPENAPI SAFE SCAN
+          # ======================================
+
+          echo "Starting ZAP API OpenAPI scan..."
+
           docker run --rm \
             --network host \
             -v "$PWD/zap-reports:/zap/wrk:rw" \
+            -v "$PWD/.github/zap:/zap/config:ro" \
             ghcr.io/zaproxy/zaproxy:stable \
             zap-api-scan.py \
             -t http://127.0.0.1:5081/swagger/v1/swagger.json \
             -f openapi \
             -S \
-            -I \
+            -i \
+            -c /zap/config/zap-api.conf \
             -T 5 \
             -r petro-api-baseline.html \
             -J petro-api-baseline.json
+
+      # ==========================================
+      # UPLOAD REPORTS AND LOGS
+      # ==========================================
 
       - name: Upload ZAP reports and application logs
         if: always()
