@@ -82,7 +82,9 @@ jobs:
           dotnet sonarscanner begin `
             /k:"PetroDepotTraining" `
             /d:sonar.host.url="http://localhost:9000" `
-            /d:sonar.token="$env:SONAR_TOKEN"
+            /d:sonar.token="$env:SONAR_TOKEN" `
+	    /d:sonar.qualitygate.wait="true" `
+	    /d:sonar.qualitygate.timeout="300"
 
       - name: Build solution
         run: dotnet build PetroDepotTraining.sln --configuration Release --no-restore
@@ -110,15 +112,17 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Restore and audit dependencies
+      - name: Restore and enforce vulnerability policy
         run: dotnet restore PetroDepotTraining.sln
 
       - name: List vulnerable Web dependencies
+        if: always()
         run: >
           dotnet list PetroDepot.Web/PetroDepot.Web.csproj
           package --vulnerable --include-transitive
 
       - name: List vulnerable API dependencies
+	if: always()
         run: >
           dotnet list PetroDepot.Api/PetroDepot.Api.csproj
           package --vulnerable --include-transitive

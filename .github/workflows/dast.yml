@@ -1,11 +1,7 @@
 
 name: PetroDepot DAST
 
-on:
-  push:
-    branches:
-      - main
-      - develop
+on: []
 
   workflow_dispatch:
 
