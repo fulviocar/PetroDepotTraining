@@ -1,0 +1,64 @@
+name: PetroDepot CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: petrodepot-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build and test .NET solution
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v6
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Display .NET information
+        run: dotnet --info
+
+      - name: Restore dependencies
+        run: dotnet restore PetroDepotTraining.sln
+
+      - name: Build solution
+        run: >
+          dotnet build PetroDepotTraining.sln
+          --configuration Release
+          --no-restore
+
+      - name: Run tests
+        run: >
+          dotnet test PetroDepotTraining.sln
+          --configuration Release
+          --no-build
+          --logger "trx;LogFileName=tests.trx"
+          --results-directory TestResults
+
+      - name: NuGet vulnerability audit - Web
+        run: >
+          dotnet list PetroDepot.Web/PetroDepot.Web.csproj
+          package --vulnerable --include-transitive
+
+      - name: NuGet vulnerability audit - API
+        run: >
+          dotnet list PetroDepot.Api/PetroDepot.Api.csproj
+          package --vulnerable --include-transitive
