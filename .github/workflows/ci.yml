@@ -53,16 +53,6 @@ jobs:
           --logger "trx;LogFileName=tests.trx"
           --results-directory TestResults
 
-      - name: NuGet vulnerability audit - Web
-        run: >
-          dotnet list PetroDepot.Web/PetroDepot.Web.csproj
-          package --vulnerable --include-transitive
-
-      - name: NuGet vulnerability audit - API
-        run: >
-          dotnet list PetroDepot.Api/PetroDepot.Api.csproj
-          package --vulnerable --include-transitive
-
   sonar-analysis:
     name: SonarQube SAST
     runs-on: [self-hosted, Windows, X64]
@@ -104,3 +94,31 @@ jobs:
         run: |
           dotnet sonarscanner end `
             /d:sonar.token="$env:SONAR_TOKEN"
+
+  sca-analysis:
+    name: NuGet SCA
+    runs-on: ubuntu-latest
+
+    needs: build-and-test
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v6
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore and audit dependencies
+        run: dotnet restore PetroDepotTraining.sln
+
+      - name: List vulnerable Web dependencies
+        run: >
+          dotnet list PetroDepot.Web/PetroDepot.Web.csproj
+          package --vulnerable --include-transitive
+
+      - name: List vulnerable API dependencies
+        run: >
+          dotnet list PetroDepot.Api/PetroDepot.Api.csproj
+          package --vulnerable --include-transitive

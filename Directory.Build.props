@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <!-- Enable NuGet vulnerability auditing -->
+    <NuGetAudit>true</NuGetAudit>
+
+    <!-- Include direct and transitive dependencies -->
+    <NuGetAuditMode>all</NuGetAuditMode>
+
+    <!-- Report vulnerabilities from low severity upward -->
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+
+    <!-- Fail the restore for high and critical vulnerabilities -->
+    <WarningsAsErrors>$(WarningsAsErrors);NU1903;NU1904</WarningsAsErrors>
+  </PropertyGroup>
+</Project>
