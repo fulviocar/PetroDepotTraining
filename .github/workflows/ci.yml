@@ -62,3 +62,45 @@ jobs:
         run: >
           dotnet list PetroDepot.Api/PetroDepot.Api.csproj
           package --vulnerable --include-transitive
+
+  sonar-analysis:
+    name: SonarQube SAST
+    runs-on: [self-hosted, Windows, X64]
+
+    # Never execute this job for pull requests.
+    if: github.event_name != 'pull_request'
+
+    needs: build-and-test
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v6
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore PetroDepotTraining.sln
+
+      - name: Start SonarQube analysis
+        shell: pwsh
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          dotnet sonarscanner begin `
+            /k:"PetroDepotTraining" `
+            /d:sonar.host.url="http://localhost:9000" `
+            /d:sonar.token="$env:SONAR_TOKEN"
+
+      - name: Build solution
+        run: dotnet build PetroDepotTraining.sln --configuration Release --no-restore
+
+      - name: Complete SonarQube analysis
+        shell: pwsh
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          dotnet sonarscanner end `
+            /d:sonar.token="$env:SONAR_TOKEN"
