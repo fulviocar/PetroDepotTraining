@@ -1,0 +1,28 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# SonarQube scanner
+.sonarqube/
+
+# .NET build output
+**/bin/
+**/obj/
+
+# SQLite databases
+*.db
+*.db-shm
+*.db-wal
+
+# Local secrets
+.env
+.env.*
+secrets.json
+appsettings.Development.json
+
+# Test output
+TestResults/
+
+# Security reports
+SecurityReports/

@@ -1,0 +1,32 @@
+﻿@{
+    ViewData["Title"] = "Login";
+}
+
+<h2>Accesso operatori deposito</h2>
+
+@if (ViewBag.Error != null)
+{
+    <p style="color:red">@ViewBag.Error</p>
+}
+
+<form method="post" action="/Home/Login">
+    @Html.AntiForgeryToken()
+
+    <div>
+        <label>Username</label>
+        <input name="username" required />
+    </div>
+
+    <div>
+        <label>Password</label>
+        <input name="password" type="password" required />
+    </div>
+
+    <button type="submit">Login</button>
+</form>
+
+<p>Demo users:</p>
+<ul>
+    <li>operator1 / Depot123!</li>
+    <li>operator2 / Depot456!</li>
+</ul>

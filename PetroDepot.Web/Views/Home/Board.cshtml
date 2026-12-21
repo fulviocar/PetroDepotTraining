@@ -1,0 +1,62 @@
+
+<h2>Bacheca comunicazioni del deposito</h2>
+
+<p>Messaggio salvato:</p>
+
+<div class="panel">@ViewBag.Message</div>
+
+<form method="post" action="/Home/SaveBoardMessage">
+    <label>
+        Nuovo messaggio
+        <input name="message" size="65"
+               value="Avviso operativo" />
+    </label>
+
+    <button>Pubblica</button>
+</form>
+
+<h3>Demo DOM-based XSS</h3>
+
+<p>
+    Il frammento dell'URL viene inserito nel DOM
+    come testo semplice.
+</p>
+
+<div id="notice" class="panel">
+    Messaggio dal link:
+</div>
+
+<script>
+    const notice = document.getElementById('notice');
+
+    try {
+        const message = decodeURIComponent(
+            window.location.hash.substring(1)
+        );
+
+        notice.textContent += message;
+    }
+    catch {
+        notice.textContent += 'Invalid message';
+    }
+</script>
+
+
+<h3>Registrazione uscita mezzo</h3>
+
+<form method="post" action="/Home/MarkDeparture">
+
+    @Html.AntiForgeryToken()
+
+    <label>ID mezzo:</label>
+
+    <input type="number" name="visitId" value="1" />
+
+    <button type="submit">Registra uscita</button>
+
+</form>
+
+@if (TempData["Message"] != null)
+{
+    <p>@TempData["Message"]</p>
+}

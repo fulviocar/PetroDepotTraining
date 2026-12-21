@@ -1,0 +1,6 @@
+@model List<Visit>
+<div class="panel"><h2>Accessi automezzi</h2><p>Simulazione del piazzale di un deposito petrolifero.</p><table><tr><th>ID</th><th>Targa</th><th>Autista</th><th>Prodotto</th><th>Stato</th><th>Arrivo</th><th>Azioni</th></tr>
+@foreach(var v in Model){<tr><td>@v.Id</td><td>@v.Plate</td><td>@v.Driver</td><td>@v.Product</td><td>@v.Status</td><td>@v.Arrival</td><td><a href="/Home/MarkDeparted?id=@v.Id">Registra uscita</a> | <a href="/Home/Download?file=@(v.Id==1?"waybill-1.txt":"certificate-2.txt")">Documento</a></td></tr>}
+</table></div>
+<div class="panel"><h3>Modifica autista (demo)</h3><form method="post" action="/Home/UpdateDriver"><label>Visita ID <input name="id" value="1"/></label><label>Nuovo autista <input name="driver" value="Mario Rossi"/></label><button>Salva</button></form></div>
+<div class="panel"><h3>Strumenti simulati</h3><form method="post" action="/Home/PingCamera"><label>Host telecamera <input name="host" value="camera-gate-01"/></label><button>Verifica telecamera</button></form><form method="get" action="/Home/CameraSnapshot"><label>URL snapshot <input name="url" value="https://example.com" size="45"/></label><button>Richiedi snapshot</button></form></div>

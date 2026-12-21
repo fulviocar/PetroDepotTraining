@@ -1,0 +1,2 @@
+@model List<Visit>
+<h2>Ricerca per targa</h2><form method="get"><input name="plate" value="@ViewBag.SearchTerm" placeholder="Inserisci targa"/><button>Cerca</button></form><table><tr><th>ID</th><th>Targa</th><th>Autista</th><th>Prodotto</th><th>Stato</th></tr>@foreach(var v in Model){<tr><td>@v.Id</td><td>@v.Plate</td><td>@v.Driver</td><td>@v.Product</td><td>@v.Status</td></tr>}</table>
